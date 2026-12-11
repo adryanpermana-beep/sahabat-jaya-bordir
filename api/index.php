@@ -1,6 +1,5 @@
 <?php
 
-// Nonaktifkan E_DEPRECATED sebelum dan sesudah Laravel bootstrap
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED & ~E_NOTICE & ~E_STRICT);
 ini_set('display_errors', '1');
 
@@ -18,16 +17,16 @@ foreach ($dirs as $dir) {
     }
 }
 
+$logFile = $tmpStorage . '/logs/laravel.log';
+@unlink($logFile);
+
 require __DIR__ . '/../bootstrap/autoload.php';
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 $app->useStoragePath($tmpStorage);
 
-// Setelah Kernel di-make, timpa error_handler bawaan Laravel 5.4 agar mengabaikan E_DEPRECATED PHP 8.3
 $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
-
 $request = Illuminate\Http\Request::capture();
 
-// Paksa boot aplikasi lebih awal lalu pasang ulang error handler yang mengabaikan E_DEPRECATED
 $app->booting(function () {
     error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED & ~E_NOTICE & ~E_STRICT);
 });
@@ -47,5 +46,13 @@ $app->booted(function () use (&$prevHandler) {
 });
 
 $response = $kernel->handle($request);
+
+if ($response->getStatusCode() >= 500 && file_exists($logFile)) {
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "ISI LARAVEL.LOG:\n\n";
+    echo file_get_contents($logFile);
+    exit;
+}
+
 $response->send();
 $kernel->terminate($request, $response);
