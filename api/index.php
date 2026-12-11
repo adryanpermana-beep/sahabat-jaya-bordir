@@ -19,28 +19,31 @@ foreach ($dirs as $dir) {
     }
 }
 
+// Patch kompatibilitas Carbon 1.x di PHP 8.2+: DateTime::getLastErrors() mengembalikan false jika tidak ada error
+$originalCarbon = __DIR__ . '/../vendor/nesbot/carbon/src/Carbon/Carbon.php';
+$patchedCarbon = '/tmp/Carbon_patched.php';
+if (file_exists($originalCarbon)) {
+    if (!file_exists($patchedCarbon) || filemtime($originalCarbon) > filemtime($patchedCarbon)) {
+        $code = file_get_contents($originalCarbon);
+        $code = str_replace(
+            'protected static function setLastErrors(array $lastErrors)',
+            'protected static function setLastErrors($lastErrors)',
+            $code
+        );
+        $code = str_replace(
+            'static::$lastErrors = $lastErrors;',
+            'static::$lastErrors = is_array($lastErrors) ? $lastErrors : ["warning_count" => 0, "warnings" => [], "error_count" => 0, "errors" => []];',
+            $code
+        );
+        file_put_contents($patchedCarbon, $code);
+    }
+    require_once $patchedCarbon;
+}
+
 require __DIR__ . '/../bootstrap/autoload.php';
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 $app->useStoragePath($tmpStorage);
 
-// Override jalur manifest services.php Laravel 5.4 ke /tmp/bootstrap/cache/services.php
-$app->singleton(Illuminate\Foundation\ProviderRepository::class, function ($app) use ($tmpBootstrapCache) {
-    return new Illuminate\Foundation\ProviderRepository(
-        $app,
-        new Illuminate\Filesystem\Filesystem,
-        $tmpBootstrapCache . '/services.php'
-    );
-});
-
-// Override Application::getCachedServicesPath() jika dipanggil langsung
-$ref = new ReflectionObject($app);
-if ($ref->hasProperty('storagePath')) {
-    // Pastikan path services cache mengarah ke /tmp
-    putenv('APP_SERVICES_CACHE=' . $tmpBootstrapCache . '/services.php');
-    $_ENV['APP_SERVICES_CACHE'] = $tmpBootstrapCache . '/services.php';
-}
-
-// Pasang error handler anti-E_DEPRECATED segera setelah HandleExceptions di-register, SEBELUM RegisterProviders berjalan
 $app->afterBootstrapping(
     Illuminate\Foundation\Bootstrap\HandleExceptions::class,
     function () {
