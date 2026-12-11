@@ -5,6 +5,14 @@ if ((isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PRO
     $_SERVER['SERVER_PORT'] = 443;
 }
 
+if (!empty($_FILES)) {
+    foreach ($_FILES as $key => $file) {
+        if (is_array($file) && array_key_exists('full_path', $file)) {
+            unset($_FILES[$key]['full_path']);
+        }
+    }
+}
+
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED & ~E_NOTICE & ~E_STRICT);
 ini_set('display_errors', '0');
 
@@ -65,14 +73,5 @@ $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $response = $kernel->handle(
     $request = Illuminate\Http\Request::capture()
 );
-
-if ($response->getStatusCode() >= 500 && isset($response->exception) && $response->exception) {
-    $e = $response->exception;
-    http_response_code(500);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo "DETAIL ERROR:\n" . get_class($e) . ": " . $e->getMessage() . "\nFile: " . $e->getFile() . " (Line " . $e->getLine() . ")";
-    exit;
-}
-
 $response->send();
 $kernel->terminate($request, $response);
