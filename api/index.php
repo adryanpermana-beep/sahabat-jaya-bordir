@@ -65,5 +65,14 @@ $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 $response = $kernel->handle(
     $request = Illuminate\Http\Request::capture()
 );
+
+if ($response->getStatusCode() >= 500 && isset($response->exception) && $response->exception) {
+    $e = $response->exception;
+    http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo "DETAIL ERROR:\n" . get_class($e) . ": " . $e->getMessage() . "\nFile: " . $e->getFile() . " (Line " . $e->getLine() . ")";
+    exit;
+}
+
 $response->send();
 $kernel->terminate($request, $response);
