@@ -130,7 +130,7 @@ class AdminProductController extends Controller
             CURLOPT_POSTFIELDS => $binary,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => [
-                "Authorization: Bearer {$supabaseKey}",
+                (!\Illuminate\Support\Str::startsWith($supabaseKey, "sb_secret_") ? "Authorization: Bearer {$supabaseKey}" : "X-Client-Info: laravel"),
                 "apikey: {$supabaseKey}",
                 "Content-Type: {$mime}",
                 "x-upsert: true",
@@ -166,7 +166,7 @@ class AdminProductController extends Controller
                     CURLOPT_CUSTOMREQUEST => 'DELETE',
                     CURLOPT_RETURNTRANSFER => true,
                     CURLOPT_HTTPHEADER => [
-                        "Authorization: Bearer {$supabaseKey}",
+                        (!\Illuminate\Support\Str::startsWith($supabaseKey, "sb_secret_") ? "Authorization: Bearer {$supabaseKey}" : "X-Client-Info: laravel"),
                         "apikey: {$supabaseKey}",
                     ],
                 ]);
