@@ -19,15 +19,15 @@ foreach ($dirs as $dir) {
     }
 }
 
-// Patch kompatibilitas Carbon 1.x di PHP 8.2+: DateTime::getLastErrors() mengembalikan false jika tidak ada error
+// Patch kompatibilitas Carbon 1.x di PHP 8.2+: ubah private/protected static function setLastErrors(array $lastErrors)
 $originalCarbon = __DIR__ . '/../vendor/nesbot/carbon/src/Carbon/Carbon.php';
-$patchedCarbon = '/tmp/Carbon_patched.php';
+$patchedCarbon = '/tmp/Carbon_patched_v2.php';
 if (file_exists($originalCarbon)) {
-    if (!file_exists($patchedCarbon) || filemtime($originalCarbon) > filemtime($patchedCarbon)) {
+    if (!file_exists($patchedCarbon)) {
         $code = file_get_contents($originalCarbon);
-        $code = str_replace(
-            'protected static function setLastErrors(array $lastErrors)',
-            'protected static function setLastErrors($lastErrors)',
+        $code = preg_replace(
+            '/(private|protected|public)\s+static\s+function\s+setLastErrors\s*\(\s*array\s+\$lastErrors\s*\)/',
+            '$1 static function setLastErrors($lastErrors)',
             $code
         );
         $code = str_replace(
