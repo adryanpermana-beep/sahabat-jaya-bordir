@@ -3,35 +3,20 @@
 @section('title', 'Pesan ' . $product->name)
 
 @section('content')
-@php
-    $imgSrc = null;
-    if ($product->image) {
-        if (\Illuminate\Support\Str::startsWith($product->image, ['http://', 'https://'])) {
-            $imgSrc = $product->image;
-        } elseif (\Illuminate\Support\Str::startsWith($product->image, ['images/', '/images/'])) {
-            $imgSrc = asset(ltrim($product->image, '/'));
-        } else {
-            $imgSrc = asset('storage/' . $product->image);
-        }
-    } else {
-        $lowerName = strtolower($product->name);
-        if (strpos($lowerName, 'kemeja') !== false || strpos($lowerName, 'pdh') !== false) {
-            $imgSrc = asset('images/produk/kemeja-pdh.jpg');
-        } elseif (strpos($lowerName, 'polo') !== false || strpos($lowerName, 'kaos') !== false) {
-            $imgSrc = asset('images/produk/kaos-polo.jpg');
-        } elseif (strpos($lowerName, 'emblem') !== false || strpos($lowerName, 'patch') !== false) {
-            $imgSrc = asset('images/produk/emblem-patch.jpg');
-        }
-    }
-@endphp
 <div class="max-w-5xl mx-auto px-4 py-10">
     <a href="{{ route('home') }}" class="text-sm text-blue-700 hover:underline">&larr; Kembali ke Katalog</a>
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 mt-4 overflow-hidden grid grid-cols-1 md:grid-cols-2">
         <div class="p-6 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200">
             <div class="rounded-lg overflow-hidden bg-slate-200 h-64 mb-4">
-                @if($imgSrc)
-                    <img src="{{ $imgSrc }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                @if($product->image)
+                    <img src="{{ \Illuminate\Support\Str::startsWith($product->image, ['http://', 'https://']) ? $product->image : (\Illuminate\Support\Str::startsWith($product->image, ['images/', '/images/']) ? asset(ltrim($product->image, '/')) : asset('storage/' . $product->image)) }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                @elseif(stripos($product->name, 'kemeja') !== false || stripos($product->name, 'pdh') !== false)
+                    <img src="{{ asset('images/produk/kemeja-pdh.jpg') }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                @elseif(stripos($product->name, 'polo') !== false || stripos($product->name, 'kaos') !== false)
+                    <img src="{{ asset('images/produk/kaos-polo.jpg') }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
+                @elseif(stripos($product->name, 'emblem') !== false || stripos($product->name, 'patch') !== false)
+                    <img src="{{ asset('images/produk/emblem-patch.jpg') }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
                 @else
                     <div class="w-full h-full flex items-center justify-center text-slate-400">Tidak ada gambar</div>
                 @endif
