@@ -1,10 +1,16 @@
 <?php
 
-// Sembunyikan peringatan Deprecated/Notice PHP 8, tapi tampilkan Fatal/Parse Error
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED & ~E_NOTICE & ~E_STRICT);
 ini_set('display_errors', '1');
 
-// Siapkan struktur folder storage lengkap di dalam /tmp (satu-satunya folder writable di Vercel)
+// Abaikan E_DEPRECATED & E_USER_DEPRECATED agar Laravel 5 tidak melempar ErrorException di PHP 8.3
+set_error_handler(function ($severity, $message, $file, $line) {
+    if ($severity === E_DEPRECATED || $severity === E_USER_DEPRECATED || $severity === E_NOTICE || $severity === E_STRICT) {
+        return true;
+    }
+    return false;
+});
+
 $tmpStorage = '/tmp/storage';
 $dirs = [
     $tmpStorage . '/app/public',
@@ -20,7 +26,6 @@ foreach ($dirs as $dir) {
     }
 }
 
-// Jalankan bootstrap Laravel dan paksa path storage ke /tmp/storage
 require __DIR__ . '/../bootstrap/autoload.php';
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 $app->useStoragePath($tmpStorage);
